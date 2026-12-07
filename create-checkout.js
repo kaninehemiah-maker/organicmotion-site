@@ -1,4 +1,6 @@
-export default async function handler(req, res) {
+const crypto = require("crypto");
+
+module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -6,7 +8,7 @@ export default async function handler(req, res) {
   const accessToken = process.env.SQUARE_ACCESS_TOKEN;
   const locationId = process.env.SQUARE_LOCATION_ID;
   if (!accessToken || !locationId) {
-    return res.status(500).json({ error: "Missing Square environment variables" });
+    return res.status(500).json({ error: "Missing SQUARE_ACCESS_TOKEN or SQUARE_LOCATION_ID in Vercel" });
   }
 
   const { items = [], batchDay = "Tuesday (9 AM - 3 PM)", orderFrequency = "one-time" } = req.body || {};
@@ -14,7 +16,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Cart is empty" });
   }
 
-  const isSandbox = process.env.SQUARE_ENVIRONMENT === "sandbox";
+  const isSandbox = (process.env.SQUARE_ENVIRONMENT || "").toLowerCase() === "sandbox";
   const baseUrl = isSandbox
     ? "https://connect.squareupsandbox.com"
     : "https://connect.squareup.com";
@@ -78,8 +80,8 @@ export default async function handler(req, res) {
       return res.status(sqRes.status).json({ error: data.errors || "Square checkout error" });
     }
 
-    return res.status(200).json({ url: data.payment_link?.url });
+    return res.status(200).json({ url: data.payment_link && data.payment_link.url });
   } catch (err) {
     return res.status(500).json({ error: "Failed to reach Square API" });
   }
-}
+};
